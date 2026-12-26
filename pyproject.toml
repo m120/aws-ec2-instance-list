@@ -1,0 +1,34 @@
+[project]
+name = "aws-ec2-instance-list"
+version = "2.0.0"
+description = "AWS EC2インスタンスの一覧をプロファイルごとに表示するCLI"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.15"
+dependencies = [
+    "boto3>=1.45",
+    "prettytable>=3.19.0",
+]
+
+[dependency-groups]
+dev = [
+    "moto[ec2]>=5.2.7",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]
+
+[tool.uv]
+package = false
+# 公開直後の悪意あるリリースを踏まないよう、寝かせてから取り込む
+exclude-newer = "7 days"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]

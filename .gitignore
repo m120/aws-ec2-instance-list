@@ -1,2 +1,8 @@
 awsconf.txt
 aws*txt
+
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.ash/

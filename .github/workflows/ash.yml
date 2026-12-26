@@ -1,0 +1,39 @@
+name: ASH
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  schedule:
+    - cron: "0 0 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # 再利用ワークフローはactions.lockの対象外のため、コミットSHAで直接固定する
+  ash:
+    uses: awslabs/automated-security-helper/.github/workflows/run-ash-security-scan.yml@2a208bcf79af46ba76e0dc2c19545dd1a6d57190 # v3.8.1
+    permissions:
+      contents: read
+      checks: write
+      pull-requests: write
+    with:
+      # Dependabotの更新対象外。usesのSHAを上げたら、mise.tomlのashタスクとあわせて更新する
+      ash-version: 2a208bcf79af46ba76e0dc2c19545dd1a6d57190
+      collect-sarif-report: false
+      # .ash.yamlで無効化したスキャナーのツールは入れない
+      install-cfn-nag: false
+      install-cfn-guard: false
+
+  sarif:
+    needs: ash
+    if: ${{ !cancelled() && needs.ash.outputs.artifact-id != '' }}
+    uses: awslabs/automated-security-helper/.github/workflows/upload-ash-sarif.yml@2a208bcf79af46ba76e0dc2c19545dd1a6d57190 # v3.8.1
+    permissions:
+      contents: read
+      security-events: write

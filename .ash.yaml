@@ -1,0 +1,21 @@
+project_name: aws-ec2-instance-list
+global_settings:
+  suppressions:
+    - path: .github/workflows/ci.yml
+      rule_id: "*github-actions-mutable-action-tag"
+      reason: actions.lockがタグをコミットSHAに固定し、実行時にも検証されるため
+    - path: .github/workflows/ash.yml
+      rule_id: SECRET-HEX-HIGH-ENTROPY-STRING
+      reason: ASHのコミットSHAであり、シークレットではないため
+# CloudFormationとNode.jsを使わないリポジトリのため無効化する
+scanners:
+  cdk-nag:
+    enabled: false
+  cfn-nag:
+    enabled: false
+  cfn-lint:
+    enabled: false
+  cfn-guard:
+    enabled: false
+  npm-audit:
+    enabled: false
