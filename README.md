@@ -4,7 +4,9 @@
 [![ASH](https://github.com/m120/aws-ec2-instance-list/actions/workflows/ash.yml/badge.svg)](https://github.com/m120/aws-ec2-instance-list/actions/workflows/ash.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-複数のAWSアカウントのEC2インスタンスを、ターミナルでまとめて一覧表示するCLIです 🐍
+**English** | [日本語](README.ja.md)
+
+A CLI that lists EC2 instances across multiple AWS accounts, right in your terminal 🐍
 
 ```text
 [[[ production ]]]
@@ -30,17 +32,17 @@
 +-------------------+-----------------+------------------+----------------+-----------+-------------+---------------------------------------------------------+
 ```
 
-## ✨ 特徴
+## ✨ Features
 
-- 👥 **複数アカウント対応** - AWSプロファイルを並べるだけ
-- 🔑 **アクセスキーのファイル管理が不要** - IAM Identity Center（SSO）やAssumeRoleに対応
-- 📊 **リザーブドインスタンスの過不足を確認** - インスタンスタイプごとに予約数と稼働数を集計
-- 👀 **読み取りのみ** - 使うAPIは `ec2:DescribeInstances` と `ec2:DescribeReservedInstances` だけ
+- 👥 **Multiple accounts** - just list your AWS profiles
+- 🔑 **No access key files to manage** - works with IAM Identity Center (SSO) and AssumeRole
+- 📊 **Reserved Instance coverage** - compares reserved and running counts by instance type
+- 👀 **Read-only** - only calls `ec2:DescribeInstances` and `ec2:DescribeReservedInstances`
 
-## 🚀 セットアップ
+## 🚀 Setup
 
 > [!NOTE]
-> Pythonとuvは[mise](https://mise.jdx.dev/)が用意します。個別のインストールは不要です。
+> [mise](https://mise.jdx.dev/) provides Python and uv, so you don't need to install them separately.
 
 ```bash
 git clone https://github.com/m120/aws-ec2-instance-list.git
@@ -50,19 +52,19 @@ mise install
 mise run setup
 ```
 
-## 🔐 AWSプロファイルの準備
+## 🔐 Preparing AWS profiles
 
-`~/.aws/config` に、表示したいアカウントのプロファイルを用意します。
+Add a profile to `~/.aws/config` for each account you want to list.
 
 ```bash
 aws configure sso --profile production
 ```
 
 > [!IMPORTANT]
-> プロファイルには `region` の設定が必要です。複数のリージョンを見たい場合は、リージョンごとにプロファイルを作成してください。
+> Each profile needs a `region`. To list several regions, create one profile per region.
 
 <details>
-<summary>📜 必要なIAMポリシー</summary>
+<summary>📜 Required IAM policy</summary>
 
 ```json
 {
@@ -80,11 +82,11 @@ aws configure sso --profile production
 }
 ```
 
-`ec2:DescribeReservedInstances` は `--reserved` を使う場合だけ必要です。
+`ec2:DescribeReservedInstances` is only needed when you use `--reserved`.
 
 </details>
 
-## 📖 使い方
+## 📖 Usage
 
 ```bash
 aws sso login --profile production
@@ -92,11 +94,11 @@ mise exec -- uv run aws_ec2_inst_list.py production staging
 ```
 
 > [!TIP]
-> 環境変数 `AWS_DEFAULT_REGION` を設定すると、プロファイルの `region` より優先されます。
+> If the `AWS_DEFAULT_REGION` environment variable is set, it takes precedence over the profile's `region`.
 
-### 📊 予約数と稼働数の比較
+### 📊 Comparing reserved and running counts
 
-`--reserved` を付けると、有効なリザーブドインスタンスの数と、稼働中のオンデマンドインスタンスの数をインスタンスタイプごとに表示します。
+With `--reserved`, the CLI also shows the number of active Reserved Instances and running On-Demand Instances for each instance type.
 
 ```bash
 mise exec -- uv run aws_ec2_inst_list.py --reserved production
@@ -112,29 +114,29 @@ mise exec -- uv run aws_ec2_inst_list.py --reserved production
 ```
 
 > [!NOTE]
-> スポットインスタンスは `Running` に含みません。サイズの柔軟性やSavings Plansは考慮しない、単純な台数の比較です。
+> `Running` excludes Spot Instances. This is a plain count comparison that ignores instance size flexibility and Savings Plans.
 
-## ⚠️ 旧バージョンからの移行
+## ⚠️ Migrating from the old version
 
 > [!WARNING]
-> `awsconf.txt` のようにアクセスキーを平文で書いたファイルは、v2.0.0から使えません。
+> Files with plaintext access keys, such as `awsconf.txt`, are no longer supported as of v2.0.0.
 
-1. 👤 ファイルの各行に対応するAWSプロファイルを作成する
-2. 🔄 引数をファイルパスからプロファイル名に変更する
-3. 🗑️ ファイルに書いていたアクセスキーをIAMで無効化し、ファイルを削除する
+1. 👤 Create an AWS profile for each line in the file
+2. 🔄 Pass profile names instead of the file path
+3. 🗑️ Deactivate the access keys from the file in IAM, then delete the file
 
-## 🛠️ 開発
+## 🛠️ Development
 
-| コマンド | 内容 |
+| Command | Description |
 | --- | --- |
-| `mise run lint` | 🔍 Lintとフォーマットの確認 |
-| `mise run fmt` | 🧹 自動整形 |
-| `mise run test` | 🧪 テスト（AWSには接続しません） |
-| `mise run ash` | 🛡️ [ASH](https://github.com/awslabs/automated-security-helper)によるセキュリティスキャン（要Docker） |
+| `mise run lint` | 🔍 Check linting and formatting |
+| `mise run fmt` | 🧹 Format the code |
+| `mise run test` | 🧪 Run the tests (never connects to AWS) |
+| `mise run ash` | 🛡️ Run a security scan with [ASH](https://github.com/awslabs/automated-security-helper) (requires Docker) |
 
-### 🔒 GitHub Actionsのロック
+### 🔒 Locking GitHub Actions
 
-Actionのコミットは `.github/workflows/actions.lock` で固定しています。ワークフローの `uses:` を変更したら、ロックファイルも更新してください。
+Action commits are pinned in `.github/workflows/actions.lock`. When you change a `uses:` line in a workflow, update the lockfile too.
 
 ```bash
 gh extension install github/gh-actions-lock
@@ -142,9 +144,9 @@ gh actions-lock
 ```
 
 > [!CAUTION]
-> `actions.lock` は手で編集しないでください。CIの検証で失敗します。
+> Don't edit `actions.lock` by hand. The CI check will fail.
 
-## 📄 ライセンス
+## 📄 License
 
 [MIT License](LICENSE)
 
