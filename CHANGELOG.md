@@ -2,7 +2,7 @@
 
 このファイルの形式は [Keep a Changelog](https://keepachangelog.com/ja/1.1.0/) に、バージョン番号は [Semantic Versioning](https://semver.org/lang/ja/) に従います。
 
-## [2.0.0] - 未リリース
+## [2.0.0] - 2026-12-27
 
 > [!WARNING]
 > 認証方法と引数が変わりました。移行手順は [README](README.ja.md) を参照してください。
@@ -44,7 +44,7 @@
 
 - 複数のAWSアカウントのEC2インスタンスを一覧表示するスクリプトを公開
 
-[2.0.0]: https://github.com/m120/aws-ec2-instance-list/compare/2d0af2a...master
+[2.0.0]: https://github.com/m120/aws-ec2-instance-list/compare/2d0af2a...v2.0.0
 [#1]: https://github.com/m120/aws-ec2-instance-list/issues/1
 [#2]: https://github.com/m120/aws-ec2-instance-list/pull/2
 [#3]: https://github.com/m120/aws-ec2-instance-list/pull/3
