@@ -9,33 +9,27 @@
 A CLI that lists EC2 instances across multiple AWS accounts, right in your terminal 🐍
 
 ```text
-[[[ production ]]]
-+--------+-----------------+------------------+----------------+-----------+-------------+---------------------------------------------------------+
-|  Name  |  Global_IPAddr  |  Private_IPAddr  |    Inst_ID     |   Status  |  Inst_Type  |  Public_Name                                            |
-+--------+-----------------+------------------+----------------+-----------+-------------+---------------------------------------------------------+
-|  AP01  |  54.64.nn.nnn   |  172.31.nn.nnn   |   i-1980hori   |  running  |  m1.small   |  ec2-54-64-nn-nnn.ap-northeast-1.compute.amazonaws.com  |
-|  AP02  |  54.65.nn.nnn   |  172.31.nn.nnn   |  i-1213mitsuo  |  running  |  m1.small   |  ec2-54-65-nn-nnn.ap-northeast-1.compute.amazonaws.com  |
-+--------+-----------------+------------------+----------------+-----------+-------------+---------------------------------------------------------+
+Profile      Name              Status      Inst_ID        Inst_Type   Private_IPAddr   Global_IPAddr
+production   AP01              ● running   i-1980hori     m1.small    172.31.nn.nnn    54.64.nn.nnn
+production   AP02              ● running   i-1213mitsuo   m1.small    172.31.nn.nnn    54.65.nn.nnn
+staging      AP1               ● running   i-naomi        m3.medium   172.31.nn.nnn    54.64.nn.nnn
+staging      AP2               ● running   i-loveyou      m1.small    172.31.nn.nn     54.64.nn.nnn
+staging      AP3               ○ stopped   i-hehehe :-)   m3.medium   172.31.nn.nnn    -
+staging      ContorolTower01   ● running   i-everything   t1.micro    172.31.nn.nnn    54.65.nn.nnn
+staging      Honeypod01        ● running   i-youre        t1.micro    172.31.nn.nnn    54.238.nn.nnn
+staging      ImageAP1          ● running   i-kanamu       m1.small    172.31.nn.nnn    54.65.nn.nnn
+staging      ImageAP2          ● running   i-haruya       m1.small    172.31.nn.nnn    54.65.nn.nnn
+staging      Launcher01        ○ stopped   i-150120       t1.micro    172.31.nn.nnn    -
 
-[[[ staging ]]]
-+-------------------+-----------------+------------------+----------------+-----------+-------------+---------------------------------------------------------+
-|  Name             |  Global_IPAddr  |  Private_IPAddr  |    Inst_ID     |   Status  |  Inst_Type  |  Public_Name                                            |
-+-------------------+-----------------+------------------+----------------+-----------+-------------+---------------------------------------------------------+
-|  AP1              |  54.64.nn.nnn   |  172.31.nn.nnn   |    i-naomi     |  running  |  m3.medium  |  ec2-54-64-nn-nnn.ap-northeast-1.compute.amazonaws.com  |
-|  AP2              |  54.64.nn.nnn   |  172.31.nn.nn    |   i-loveyou    |  running  |  m1.small   |  ec2-54-64-nn-nnn.ap-northeast-1.compute.amazonaws.com  |
-|  AP3              |  None           |  172.31.nn.nnn   |  i-hehehe :-)  |  stopped  |  m3.medium  |                                                         |
-|  ContorolTower01  |  54.65.nn.nnn   |  172.31.nn.nnn   |  i-everything  |  running  |  t1.micro   |  ec2-54-65-nn-nnn.ap-northeast-1.compute.amazonaws.com  |
-|  Honeypod01       |  54.238.nn.nnn  |  172.31.nn.nnn   |    i-youre     |  running  |  t1.micro   |  ec2-54-238-nn-nn.ap-northeast-1.compute.amazonaws.com  |
-|  ImageAP1         |  54.65.nn.nnn   |  172.31.nn.nnn   |    i-kanamu    |  running  |  m1.small   |  ec2-54-65-nn-nnn.ap-northeast-1.compute.amazonaws.com  |
-|  ImageAP2         |  54.65.nn.nnn   |  172.31.nn.nnn   |    i-haruya    |  running  |  m1.small   |  ec2-54-65-nn-nnn.ap-northeast-1.compute.amazonaws.com  |
-|  Launcher01       |  None           |  172.31.nn.nnn   |    i-150120    |  stopped  |  t1.micro   |                                                         |
-+-------------------+-----------------+------------------+----------------+-----------+-------------+---------------------------------------------------------+
+Total: 10 (8 running, 2 stopped)
 ```
 
 ## ✨ Features
 
 - 👥 **Multiple accounts** - just list your AWS profiles
 - 🔑 **No access key files to manage** - works with IAM Identity Center (SSO) and AssumeRole
+- 🧾 **JSON, CSV, and Markdown output** - pipe it into `jq` or open it in a spreadsheet
+- 💪 **Keeps going when an account fails** - shows the other results and reports the errors at the end
 - 📊 **Reserved Instance coverage** - compares reserved and running counts by instance type
 - 👀 **Read-only** - only calls `ec2:DescribeInstances` and `ec2:DescribeReservedInstances`
 
@@ -96,21 +90,35 @@ mise exec -- uv run aws_ec2_inst_list.py production staging
 > [!TIP]
 > If the `AWS_DEFAULT_REGION` environment variable is set, it takes precedence over the profile's `region`.
 
+### 🧾 Changing the output format
+
+Use `--format` to choose `table` (default), `json`, `csv`, or `markdown`.
+
+```bash
+mise exec -- uv run aws_ec2_inst_list.py --format json production | jq -r '.instances[] | select(.Status == "stopped") | .Name'
+```
+
+> [!NOTE]
+> The public DNS name (`Public_Name`) is only included in JSON and CSV.
+
+Statuses in the table are colored only when printed to a terminal. Set the `NO_COLOR` environment variable to turn colors off.
+
+### 🚨 When a profile fails
+
+If a profile fails, the CLI still shows the results from the others. It then prints all errors to standard error and exits with code `1`.
+
 ### 📊 Comparing reserved and running counts
 
-With `--reserved`, the CLI also shows the number of active Reserved Instances and running On-Demand Instances for each instance type.
+With `--reserved`, the CLI also shows the number of active Reserved Instances and running On-Demand Instances for each instance type. It can't be combined with `--format csv`.
 
 ```bash
 mise exec -- uv run aws_ec2_inst_list.py --reserved production
 ```
 
 ```text
-+-------------+------------+-----------+
-|  Inst_Type  |  Reserved  |  Running  |
-+-------------+------------+-----------+
-|  d2.xlarge  |        20  |       32  |
-|  m3.xlarge  |        23  |        5  |
-+-------------+------------+-----------+
+Profile      Inst_Type   Reserved   Running
+production   d2.xlarge         20        32
+production   m3.xlarge         23         5
 ```
 
 > [!NOTE]
