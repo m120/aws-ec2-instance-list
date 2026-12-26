@@ -1,0 +1,26 @@
+[tools]
+python = "3.15.3"
+uv = "0.14.0"
+
+[settings]
+lockfile = true
+
+[tasks.setup]
+description = "依存パッケージをインストールする"
+run = "uv sync --locked"
+
+[tasks.lint]
+description = "Lintとフォーマットを確認する"
+run = ["uv run --locked ruff check .", "uv run --locked ruff format --check ."]
+
+[tasks.fmt]
+description = "コードを自動整形する"
+run = ["uv run --locked ruff check --fix .", "uv run --locked ruff format ."]
+
+[tasks.test]
+description = "テストを実行する"
+run = "uv run --locked pytest"
+
+[tasks.ash]
+description = "ASHでセキュリティスキャンを実行する（要Docker）"
+run = "uvx --python 3.14 --from git+https://github.com/awslabs/automated-security-helper.git@2a208bcf79af46ba76e0dc2c19545dd1a6d57190 ash --mode container"
