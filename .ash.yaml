@@ -7,6 +7,9 @@ global_settings:
     - path: .github/workflows/ash.yml
       rule_id: SECRET-HEX-HIGH-ENTROPY-STRING
       reason: ASHのコミットSHAであり、シークレットではないため
+    - path: tests/**
+      rule_id: B101
+      reason: pytestのテストはassertで検証するため
 # CloudFormationとNode.jsを使わないリポジトリのため無効化する
 scanners:
   cdk-nag:
