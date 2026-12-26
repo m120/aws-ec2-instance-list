@@ -12,9 +12,12 @@
 - 認証方法を、アクセスキーを平文で書いたファイルからAWSプロファイルに変更 ([#2])
 - 引数を、ファイルパスから1つ以上のプロファイル名に変更 ([#2])
 - Python 2のサポートを終了し、Python 3.15以上を必須に変更 ([#2])
+- アカウントごとに分かれていた表を1つに統合し、`Profile` 列を追加。`Public_Name` 列はJSONとCSVのみに変更 ([#4])
 
 ### ✨ 追加
 
+- JSON、CSV、Markdownで出力する `--format` オプション ([#4])
+- 台数の合計と、状態の色分け表示 ([#4])
 - インスタンスタイプごとに予約数と稼働数を比較する `--reserved` オプション ([#1], [#3])
 - 自動テスト ([#2])
 - 英語版のREADME ([#3])
@@ -28,6 +31,7 @@
 
 ### 🐛 修正
 
+- 1つのアカウントで取得に失敗すると、残りのアカウントが表示されない問題 ([#4])
 - `Name` タグのないインスタンスがあると異常終了する問題 ([#2])
 
 ### 🛡️ セキュリティ
@@ -44,3 +48,4 @@
 [#1]: https://github.com/m120/aws-ec2-instance-list/issues/1
 [#2]: https://github.com/m120/aws-ec2-instance-list/pull/2
 [#3]: https://github.com/m120/aws-ec2-instance-list/pull/3
+[#4]: https://github.com/m120/aws-ec2-instance-list/pull/4
