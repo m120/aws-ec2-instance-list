@@ -2,6 +2,7 @@ import sys
 
 import boto3
 import pytest
+from botocore.stub import Stubber
 from moto import mock_aws
 
 import aws_ec2_inst_list
@@ -67,3 +68,54 @@ def test_lists_instance_without_name_tag(ec2, monkeypatch, capsys):
 def test_exits_with_message_on_invalid_profile(ec2, monkeypatch, profile):
     with pytest.raises(SystemExit, match=rf"ERROR: \[{profile}\]"):
         run_cli(monkeypatch, profile)
+
+
+def test_reserved_table_counts_by_instance_type():
+    def instance(instance_type, state="running", **extra):
+        return {"InstanceType": instance_type, "State": {"Name": state}, **extra}
+
+    instances = [
+        instance("m5.large"),
+        instance("m5.large"),
+        instance("m5.large", state="stopped"),
+        instance("m5.large", InstanceLifecycle="spot"),
+        instance("t3.micro"),
+    ]
+    reservations = [
+        {"InstanceType": "m5.large", "InstanceCount": 2},
+        {"InstanceType": "m5.large", "InstanceCount": 3},
+        {"InstanceType": "c5.large", "InstanceCount": 1},
+    ]
+
+    table = aws_ec2_inst_list.render_reserved_table(instances, reservations)
+
+    rows = [line.replace("|", " ").split() for line in table.splitlines()]
+    assert [row for row in rows if "." in row[0]] == [
+        ["c5.large", "1", "0"],
+        ["m5.large", "5", "2"],
+        ["t3.micro", "0", "1"],
+    ]
+
+
+def test_reserved_option_requests_only_active_reservations(ec2):
+    reservations = [{"InstanceType": "m5.large", "InstanceCount": 2}]
+    with Stubber(ec2) as stubber:
+        stubber.add_response(
+            "describe_reserved_instances",
+            {"ReservedInstances": reservations},
+            {"Filters": [{"Name": "state", "Values": ["active"]}]},
+        )
+        assert aws_ec2_inst_list.fetch_reservations(ec2) == reservations
+
+
+def test_reserved_option_prints_reserved_table(ec2, monkeypatch, capsys):
+    run_instance(ec2)
+    monkeypatch.setattr(
+        aws_ec2_inst_list,
+        "fetch_reservations",
+        lambda _: [{"InstanceType": "t3.micro", "InstanceCount": 2}],
+    )
+
+    run_cli(monkeypatch, "--reserved", "dev")
+
+    assert "Reserved" in capsys.readouterr().out

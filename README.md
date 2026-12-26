@@ -34,7 +34,8 @@
 
 - 👥 **複数アカウント対応** - AWSプロファイルを並べるだけ
 - 🔑 **アクセスキーのファイル管理が不要** - IAM Identity Center（SSO）やAssumeRoleに対応
-- 👀 **読み取りのみ** - 使うAPIは `ec2:DescribeInstances` だけ
+- 📊 **リザーブドインスタンスの過不足を確認** - インスタンスタイプごとに予約数と稼働数を集計
+- 👀 **読み取りのみ** - 使うAPIは `ec2:DescribeInstances` と `ec2:DescribeReservedInstances` だけ
 
 ## 🚀 セットアップ
 
@@ -69,12 +70,17 @@ aws configure sso --profile production
   "Statement": [
     {
       "Effect": "Allow",
-      "Action": "ec2:DescribeInstances",
+      "Action": [
+        "ec2:DescribeInstances",
+        "ec2:DescribeReservedInstances"
+      ],
       "Resource": "*"
     }
   ]
 }
 ```
+
+`ec2:DescribeReservedInstances` は `--reserved` を使う場合だけ必要です。
 
 </details>
 
@@ -87,6 +93,26 @@ mise exec -- uv run aws_ec2_inst_list.py production staging
 
 > [!TIP]
 > 環境変数 `AWS_DEFAULT_REGION` を設定すると、プロファイルの `region` より優先されます。
+
+### 📊 予約数と稼働数の比較
+
+`--reserved` を付けると、有効なリザーブドインスタンスの数と、稼働中のオンデマンドインスタンスの数をインスタンスタイプごとに表示します。
+
+```bash
+mise exec -- uv run aws_ec2_inst_list.py --reserved production
+```
+
+```text
++-------------+------------+-----------+
+|  Inst_Type  |  Reserved  |  Running  |
++-------------+------------+-----------+
+|  d2.xlarge  |        20  |       32  |
+|  m3.xlarge  |        23  |        5  |
++-------------+------------+-----------+
+```
+
+> [!NOTE]
+> スポットインスタンスは `Running` に含みません。サイズの柔軟性やSavings Plansは考慮しない、単純な台数の比較です。
 
 ## ⚠️ 旧バージョンからの移行
 
